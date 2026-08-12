@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inventario Mantenimiento — Colegio Goyavier</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://unpkg.com/xlsx/dist/xlsx.full.min.js"></script>
+<link rel="stylesheet" href="./src/styles/theme.css">
+</head>
+<body>
+
+  <!-- Sprite de iconos — un solo estilo (trazo, sin relleno) en toda la app -->
+  <svg style="display:none">
+    <symbol id="ic-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/>
+    </symbol>
+    <symbol id="ic-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 19h16"/>
+    </symbol>
+    <symbol id="ic-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 21V9"/><path d="M7 14l5-5 5 5"/><path d="M4 19h16"/>
+    </symbol>
+    <symbol id="ic-wrench" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2-2 2.6-2.6z"/>
+    </symbol>
+    <symbol id="ic-tool" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M17 3l4 4-3 3-4-4z"/><path d="M14 6L4 16v4h4L18 10"/>
+    </symbol>
+    <symbol id="ic-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 20V10"/><path d="M12 20V4"/><path d="M20 20v-7"/>
+    </symbol>
+    <symbol id="ic-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+    </symbol>
+    <symbol id="ic-logout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/>
+    </symbol>
+    <symbol id="ic-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/>
+    </symbol>
+    <symbol id="ic-chevron-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M15 18l-6-6 6-6"/>
+    </symbol>
+  </svg>
+
+  <div id="login-screen">
+    <form class="login-box" id="form-login" onsubmit="return false;">
+      <div class="login-badge">🧰</div>
+      <h2>Inventario Mantenimiento</h2>
+      <p class="sub">Bodega de mantenimiento — Colegio Goyavier</p>
+      <div id="login-err"></div>
+      <div class="fgr"><label>Correo</label><input type="email" id="li-email" required autocomplete="username"></div>
+      <div class="fgr"><label>Contraseña</label><input type="password" id="li-pass" required autocomplete="current-password"></div>
+      <button type="button" class="btn" id="btn-login" onclick="doLogin()">Ingresar</button>
+    </form>
+  </div>
+
+  <div id="app-shell">
+    <div class="app-layout">
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-head">
+          <span class="sidebar-logo">🧰</span>
+          <span class="sidebar-brand">Inventario Mantenimiento</span>
+          <button class="sidebar-collapse" onclick="toggleSidebar()" aria-label="Colapsar menú" title="Colapsar menú">
+            <svg class="icon"><use href="#ic-chevron-left"></use></svg>
+          </button>
+        </div>
+        <nav id="main-nav" class="sidebar-nav">
+          <button class="on" onclick="go('materiales')"><svg class="icon"><use href="#ic-box"></use></svg><span>Materiales</span></button>
+          <button onclick="go('entradas')"><svg class="icon"><use href="#ic-download"></use></svg><span>Entradas</span></button>
+          <button onclick="go('salidas')"><svg class="icon"><use href="#ic-upload"></use></svg><span>Salidas</span></button>
+          <button onclick="go('trabajos')"><svg class="icon"><use href="#ic-wrench"></use></svg><span>Trabajos</span></button>
+          <button onclick="go('herramientas')"><svg class="icon"><use href="#ic-tool"></use></svg><span>Herramientas</span></button>
+          <button onclick="go('reportes')"><svg class="icon"><use href="#ic-chart"></use></svg><span>Reportes</span></button>
+          <button onclick="go('catalogos')"><svg class="icon"><use href="#ic-folder"></use></svg><span>Catálogos</span></button>
+        </nav>
+      </aside>
+      <div class="app-content">
+        <header>
+          <button class="mobile-menu-btn" onclick="toggleSidebarMobile()" aria-label="Abrir menú">
+            <svg class="icon"><use href="#ic-menu"></use></svg>
+          </button>
+          <h1 id="view-title">Materiales</h1>
+          <button class="btn sec" onclick="doLogout()"><svg class="icon"><use href="#ic-logout"></use></svg> Salir</button>
+        </header>
+        <main id="main-view"></main>
+      </div>
+    </div>
+    <div class="sidebar-scrim" id="sidebar-scrim" onclick="toggleSidebarMobile()"></div>
+  </div>
+
+  <!-- Modal genérico de alta/edición de material -->
+  <div class="modal" id="m-material">
+    <div class="box">
+      <h3 id="m-material-title">Nuevo material</h3>
+      <div class="fgr"><label>Nombre</label><input id="fm-nombre"></div>
+      <div class="fgr"><label>Categoría</label><select id="fm-categoria"></select></div>
+      <div class="fgr"><label>Subcategoría</label><select id="fm-subcategoria"></select></div>
+      <div class="fgr"><label>Especificación</label><input id="fm-especificacion" placeholder='ej. 1/2 pulgada, 18W 6500K'></div>
+      <div class="fgr"><label>Unidad de medida</label>
+        <select id="fm-unidad">
+          <option>UNIDAD</option><option>GALON</option><option>LITRO</option><option>METRO</option>
+          <option>ROLLO</option><option>PLIEGO</option><option>CAJA</option><option>CUÑETE</option>
+          <option>KIT</option><option>PAR</option><option>PAQUETE</option><option>BULTO</option>
+        </select>
+      </div>
+      <div class="fgr"><label>Stock mínimo (alerta)</label><input id="fm-stock-minimo" type="number" step="0.01" value="0"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn sec" onclick="CM('m-material')">Cancelar</button>
+        <button class="btn" onclick="guardarMaterial()">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de alta/edición de categoría -->
+  <div class="modal" id="m-categoria">
+    <div class="box">
+      <h3 id="m-categoria-title">Nueva categoría</h3>
+      <div class="fgr"><label>Prefijo (para el ID, ej. ELE)</label><input id="fc-prefijo" maxlength="6" style="text-transform:uppercase"></div>
+      <div class="fgr"><label>Nombre</label><input id="fc-nombre"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn sec" onclick="CM('m-categoria')">Cancelar</button>
+        <button class="btn" onclick="guardarCategoria()">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de alta/edición de subcategoría -->
+  <div class="modal" id="m-subcategoria">
+    <div class="box">
+      <h3 id="m-subcategoria-title">Nueva subcategoría</h3>
+      <div class="fgr"><label>Nombre</label><input id="fs-nombre"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn sec" onclick="CM('m-subcategoria')">Cancelar</button>
+        <button class="btn" onclick="guardarSubcategoria()">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de alta de trabajo -->
+  <div class="modal" id="m-trabajo">
+    <div class="box">
+      <h3>Nuevo trabajo</h3>
+      <div class="fgr"><label>Descripción</label><input id="ft-descripcion" placeholder="ej. Cambio de bombillos salón 3B"></div>
+      <div class="fgr"><label>Tipo</label><select id="ft-tipo"></select></div>
+      <div class="fgr"><label>Colaboradores que lo ejecutan</label><div id="ft-colaboradores"></div></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn sec" onclick="CM('m-trabajo')">Cancelar</button>
+        <button class="btn" onclick="guardarTrabajo()">Crear trabajo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de alta de herramienta -->
+  <div class="modal" id="m-herramienta">
+    <div class="box">
+      <h3>Nueva herramienta</h3>
+      <div class="fgr"><label>Nombre</label><input id="fh-nombre" placeholder="ej. Destornillador estrella"></div>
+      <div class="fgr"><label>Categoría (opcional)</label><input id="fh-categoria" placeholder="ej. Manual, Eléctrica"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn sec" onclick="CM('m-herramienta')">Cancelar</button>
+        <button class="btn" onclick="guardarHerramienta()">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de asignación de herramienta -->
+  <div class="modal" id="m-asignar-herramienta">
+    <div class="box">
+      <h3>Asignar herramienta</h3>
+      <div class="fgr"><label>Colaborador</label><select id="fa-colaborador"></select></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn sec" onclick="CM('m-asignar-herramienta')">Cancelar</button>
+        <button class="btn" onclick="guardarAsignacionHerramienta()">Asignar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de baja de herramienta -->
+  <div class="modal" id="m-baja-herramienta">
+    <div class="box">
+      <h3>Dar de baja herramienta</h3>
+      <div class="fgr"><label>Motivo (daño, pérdida…)</label><input id="fb-motivo" placeholder="ej. Se perdió en obra / Cabeza dañada por mal uso"></div>
+      <label style="display:flex;align-items:center;gap:6px;font-size:13px;margin-bottom:14px">
+        <input type="checkbox" id="fb-mal-uso" style="width:auto"> Atribuible a mal uso del colaborador (aplica reposición)
+      </label>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn sec" onclick="CM('m-baja-herramienta')">Cancelar</button>
+        <button class="btn" onclick="guardarBajaHerramienta()">Dar de baja</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="LDSCR"><span id="LDTXT">Cargando…</span></div>
+  <div id="TST"></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

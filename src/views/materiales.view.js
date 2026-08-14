@@ -7,12 +7,13 @@
 import { DB } from '../core/state.js';
 import { listarMateriales, crearMaterial, editarMaterial, darDeBajaMaterial } from '../services/material.service.js';
 import { listarCategorias, listarSubcategorias } from '../services/categoria.service.js';
-import { esc, empty, bdg } from '../utils/dom.utils.js';
+import { esc, empty, bdg, debounce } from '../utils/dom.utils.js';
 import { fmtNum } from '../utils/format.utils.js';
 import { openModal, CM, toast, screenLoad } from '../utils/modal.utils.js';
 
 let _editandoId = null;
 let _onMaterialCreado = null; // callback opcional para cuando se crea desde otra vista (ver entrada.view.js)
+let _filtroTexto = '';
 
 export async function rMateriales() {
   const main = document.getElementById('main-view');
@@ -24,6 +25,10 @@ export async function rMateriales() {
       <p style="color:var(--muted);font-size:12.5px;margin:0 0 12px">
         Solo consulta y edición de datos — un material nuevo se registra desde <strong>Entradas</strong> al recibir su primer lote.
       </p>
+      <div class="search-box">
+        <svg class="icon"><use href="#ic-search"></use></svg>
+        <input id="fm-buscar" type="text" placeholder="Buscar por nombre o ID…" value="${esc(_filtroTexto)}" oninput="buscarMateriales(this.value)">
+      </div>
       <table>
         <thead><tr><th>ID</th><th>Nombre</th><th>Especificación</th><th>Unidad</th><th>Stock total</th><th>Estado</th><th></th></tr></thead>
         <tbody id="tb-materiales"><tr><td colspan="7" class="empty">Cargando…</td></tr></tbody>
@@ -31,7 +36,7 @@ export async function rMateriales() {
     </div>`;
 
   screenLoad(true, 'Cargando materiales…');
-  const [resMat, resCat] = await Promise.all([listarMateriales(), listarCategorias()]);
+  const [resMat, resCat] = await Promise.all([listarMateriales({ texto: _filtroTexto || null }), listarCategorias()]);
   screenLoad(false);
 
   if (!resMat.ok) { toast(resMat.error || 'Error cargando materiales', 'err'); return; }
@@ -41,6 +46,15 @@ export async function rMateriales() {
   _pintarTabla();
   _llenarSelectCategorias();
 }
+
+async function _buscar(texto) {
+  _filtroTexto = texto;
+  const res = await listarMateriales({ texto: texto || null });
+  if (!res.ok) { toast(res.error || 'Error buscando materiales', 'err'); return; }
+  DB.materiales = res.data || [];
+  _pintarTabla();
+}
+export const buscarMateriales = debounce(_buscar, 300);
 
 function _pintarTabla() {
   const tb = document.getElementById('tb-materiales');

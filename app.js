@@ -6,7 +6,7 @@
 
 import { login, logout, restoreSession } from './src/core/auth.js';
 import { CM } from './src/utils/modal.utils.js';
-import { rMateriales, abrirNuevoMaterial, editarMaterialUI, guardarMaterial } from './src/views/materiales.view.js';
+import { rMateriales, abrirNuevoMaterial, editarMaterialUI, guardarMaterial, buscarMateriales } from './src/views/materiales.view.js';
 import {
   rCatalogos, toggleSubcategorias,
   abrirCategoria, guardarCategoria,
@@ -129,7 +129,7 @@ if (restoreSession()) _mostrarApp();
 // ── Module bridge: exposición a onclick/onchange inline de index.html ──
 Object.assign(window, {
   doLogin, doLogout, go, CM, toggleSidebar, toggleSidebarMobile,
-  abrirNuevoMaterial, editarMaterialUI, guardarMaterial,
+  abrirNuevoMaterial, editarMaterialUI, guardarMaterial, buscarMateriales,
   toggleSubcategorias, abrirCategoria, guardarCategoria,
   abrirSubcategoria, guardarSubcategoria, agregarSimple, editarSimple,
   agregarItemCompra, actualizarItemCompra, quitarItemCompra,

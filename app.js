@@ -6,6 +6,7 @@
 
 import { login, logout, restoreSession } from './src/core/auth.js';
 import { CM } from './src/utils/modal.utils.js';
+import { cerrarMaterialPickerList } from './src/utils/dom.utils.js';
 import { rMateriales, abrirNuevoMaterial, editarMaterialUI, guardarMaterial, buscarMateriales } from './src/views/materiales.view.js';
 import {
   rCatalogos, toggleSubcategorias,
@@ -16,6 +17,7 @@ import {
 import {
   rEntradas, agregarItemCompra, actualizarItemCompra, quitarItemCompra,
   nuevoMaterialDesdeEntrada, guardarEntradaCompra, guardarEntradaSobrante,
+  filtrarPickerCompra, filtrarPickerSobrante,
 } from './src/views/entradas.view.js';
 import {
   rTrabajos, filtrarTrabajos, toggleHistorialTrabajo,
@@ -24,6 +26,7 @@ import {
 import {
   rSalidas, actualizarColaboradoresPorTrabajo, mostrarMotivoLibre,
   agregarItemSalida, actualizarItemSalida, quitarItemSalida, guardarSalidaUI,
+  filtrarPickerSalida,
 } from './src/views/salidas.view.js';
 import {
   rHerramientas, filtrarHerramientas, abrirHerramienta, guardarHerramienta,
@@ -123,12 +126,27 @@ export function doLogout() {
   logout();
 }
 
+// Combobox de material (Entradas/Salidas): pickerId codifica a qué vista/fila
+// pertenece ('compra-3', 'salida-5', 'sobrante') — un solo punto de despacho
+// para no repetir el filtrado/pintado en cada vista (ver dom.utils.js).
+export function filtrarMaterialPicker(pickerId, texto) {
+  const [tipo, idx] = pickerId.split('-');
+  if (tipo === 'compra') filtrarPickerCompra(Number(idx), texto);
+  else if (tipo === 'salida') filtrarPickerSalida(Number(idx), texto);
+  else if (tipo === 'sobrante') filtrarPickerSobrante(texto);
+}
+
+export function cerrarMaterialPicker(pickerId) {
+  cerrarMaterialPickerList(pickerId);
+}
+
 // Restaurar sesión guardada al recargar la página.
 if (restoreSession()) _mostrarApp();
 
 // ── Module bridge: exposición a onclick/onchange inline de index.html ──
 Object.assign(window, {
   doLogin, doLogout, go, CM, toggleSidebar, toggleSidebarMobile,
+  filtrarMaterialPicker, cerrarMaterialPicker,
   abrirNuevoMaterial, editarMaterialUI, guardarMaterial, buscarMateriales,
   toggleSubcategorias, abrirCategoria, guardarCategoria,
   abrirSubcategoria, guardarSubcategoria, agregarSimple, editarSimple,

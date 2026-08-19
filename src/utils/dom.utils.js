@@ -49,6 +49,56 @@ export function fdh(d) {
   } catch { return '—'; }
 }
 
+// ── Combobox de material (búsqueda por ID/nombre/especificación) ──
+// Reemplaza los <select> gigantes de Entradas/Salidas por un input +
+// lista filtrada, para que sea usable con catálogos grandes. pickerId debe
+// ser único en la página (ej. 'compra-3', 'salida-5', 'sobrante').
+export function materialLabel(m) {
+  return `${m.id} — ${m.nombre}${m.especificacion ? ' (' + m.especificacion + ')' : ''}`;
+}
+
+export function materialPickerHTML(pickerId, materialActual) {
+  return `<div class="mat-picker">
+    <input type="text" id="mp-input-${pickerId}" autocomplete="off"
+      value="${esc(materialActual ? materialLabel(materialActual) : '')}"
+      placeholder="Buscar material…"
+      oninput="filtrarMaterialPicker('${pickerId}', this.value)"
+      onfocus="filtrarMaterialPicker('${pickerId}', this.value)"
+      onblur="setTimeout(() => cerrarMaterialPicker('${pickerId}'), 150)">
+    <div class="mat-picker-list" id="mp-list-${pickerId}"></div>
+  </div>`;
+}
+
+// onElegir(materialId) es un closure real (no un atributo inline), así que
+// cada vista puede pasar su propia lógica de selección sin duplicar el
+// filtrado/pintado de la lista.
+export function pintarListaMaterialPicker(pickerId, materiales, texto, onElegir) {
+  const el = document.getElementById(`mp-list-${pickerId}`);
+  if (!el) return;
+  const q = (texto || '').trim().toLowerCase();
+  const resultados = materiales
+    .filter((m) => m.estado === 'ACTIVO')
+    .filter((m) => !q || m.id.toLowerCase().includes(q) || m.nombre.toLowerCase().includes(q) || (m.especificacion || '').toLowerCase().includes(q))
+    .slice(0, 8);
+  el.innerHTML = resultados.length
+    ? resultados.map((m) => `<div class="mat-picker-item" data-id="${esc(m.id)}">${esc(materialLabel(m))}</div>`).join('')
+    : '<div class="mat-picker-empty">Sin resultados</div>';
+  el.querySelectorAll('.mat-picker-item').forEach((div) => {
+    div.onclick = () => onElegir(div.getAttribute('data-id'));
+  });
+  el.classList.add('on');
+}
+
+export function cerrarMaterialPickerList(pickerId) {
+  const el = document.getElementById(`mp-list-${pickerId}`);
+  if (el) el.classList.remove('on');
+}
+
+export function fijarValorMaterialPicker(pickerId, texto) {
+  const input = document.getElementById(`mp-input-${pickerId}`);
+  if (input) input.value = texto;
+}
+
 const BADGE_CLASS = {
   ACTIVO: 'bG', DISPONIBLE: 'bG', ABIERTO: 'bG', ENVIADO: 'bG',
   ASIGNADA: 'bO', PENDIENTE: 'bO', EN_MANTENIMIENTO: 'bB', CERRADO: 'bX',

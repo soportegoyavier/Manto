@@ -10,10 +10,14 @@ import { listarProveedores } from '../services/proveedor.service.js';
 import { listarTrabajos } from '../services/trabajo.service.js';
 import { registrarEntradaCompra, registrarEntradaSobrante } from '../services/entrada.service.js';
 import { abrirNuevoMaterial } from './materiales.view.js';
-import { esc } from '../utils/dom.utils.js';
+import {
+  esc, materialLabel, materialPickerHTML, pintarListaMaterialPicker,
+  cerrarMaterialPickerList, fijarValorMaterialPicker,
+} from '../utils/dom.utils.js';
 import { toast, screenLoad } from '../utils/modal.utils.js';
 
 let _items = []; // [{ materialId, ubicacionId, cantidad, costoUnitario }]
+let _materialSobranteId = null;
 
 export async function rEntradas() {
   const main = document.getElementById('main-view');
@@ -38,7 +42,7 @@ export async function rEntradas() {
     <div class="card">
       <h2 style="margin:0 0 14px;font-size:16px">Registrar sobrante devuelto a bodega</h2>
       <p style="color:var(--muted);font-size:12.5px;margin:-8px 0 14px">Material que sobró de un trabajo y regresa a bodega — no es una compra, no lleva factura ni costo.</p>
-      <div class="fgr"><label>Material</label><select id="fs-material"></select></div>
+      <div class="fgr"><label>Material</label>${materialPickerHTML('sobrante', null)}</div>
       <div class="fgr"><label>Ubicación</label><select id="fs-ubicacion"></select></div>
       <div class="fgr"><label>Cantidad</label><input type="number" step="0.01" id="fs-cantidad"></div>
       <div class="fgr"><label>Trabajo de origen (opcional)</label><select id="fs-trabajo"><option value="">— Ninguno —</option></select></div>
@@ -59,16 +63,10 @@ export async function rEntradas() {
   DB.trabajos = rTra.ok ? (rTra.data || []) : [];
 
   _items = [];
+  _materialSobranteId = null;
   _pintarItemsCompra();
   _llenarSelectProveedor();
   _llenarSelectsSobrante();
-}
-
-function _opcionesMaterial(seleccionado) {
-  return DB.materiales
-    .filter((m) => m.estado === 'ACTIVO')
-    .map((m) => `<option value="${m.id}" ${m.id === seleccionado ? 'selected' : ''}>${esc(m.id)} — ${esc(m.nombre)}${m.especificacion ? ' (' + esc(m.especificacion) + ')' : ''}</option>`)
-    .join('');
 }
 
 function _opcionesUbicacion(seleccionado) {
@@ -83,10 +81,32 @@ function _llenarSelectProveedor() {
 }
 
 function _llenarSelectsSobrante() {
-  document.getElementById('fs-material').innerHTML = _opcionesMaterial(null);
   document.getElementById('fs-ubicacion').innerHTML = _opcionesUbicacion(null);
   document.getElementById('fs-trabajo').innerHTML =
     '<option value="">— Ninguno —</option>' + DB.trabajos.map((t) => `<option value="${t.id}">${esc(t.id)} — ${esc(t.descripcion)}</option>`).join('');
+}
+
+// ── Combobox de material: filtrado (llamado desde app.js vía
+// filtrarMaterialPicker) y selección — comparten el pintado genérico de
+// dom.utils, cada vista solo define qué pasa al elegir un resultado.
+export function filtrarPickerCompra(idx, texto) {
+  pintarListaMaterialPicker(`compra-${idx}`, DB.materiales, texto, (materialId) => {
+    const m = DB.materiales.find((x) => x.id === materialId);
+    if (!m) return;
+    actualizarItemCompra(idx, 'materialId', materialId);
+    fijarValorMaterialPicker(`compra-${idx}`, materialLabel(m));
+    cerrarMaterialPickerList(`compra-${idx}`);
+  });
+}
+
+export function filtrarPickerSobrante(texto) {
+  pintarListaMaterialPicker('sobrante', DB.materiales, texto, (materialId) => {
+    const m = DB.materiales.find((x) => x.id === materialId);
+    if (!m) return;
+    _materialSobranteId = materialId;
+    fijarValorMaterialPicker('sobrante', materialLabel(m));
+    cerrarMaterialPickerList('sobrante');
+  });
 }
 
 // ── Ítems de la entrada por compra ────────────────────────────────
@@ -112,7 +132,7 @@ function _pintarItemsCompra() {
   }
   tb.innerHTML = _items.map((it, idx) => `
     <tr>
-      <td><select onchange="actualizarItemCompra(${idx}, 'materialId', this.value)">${_opcionesMaterial(it.materialId)}</select></td>
+      <td>${materialPickerHTML(`compra-${idx}`, DB.materiales.find((m) => m.id === it.materialId))}</td>
       <td><select onchange="actualizarItemCompra(${idx}, 'ubicacionId', Number(this.value))">${_opcionesUbicacion(it.ubicacionId)}</select></td>
       <td><input type="number" step="0.01" value="${esc(it.cantidad)}" oninput="actualizarItemCompra(${idx}, 'cantidad', this.value)"></td>
       <td><input type="number" step="0.01" value="${esc(it.costoUnitario)}" oninput="actualizarItemCompra(${idx}, 'costoUnitario', this.value)"></td>
@@ -175,7 +195,7 @@ export async function guardarEntradaCompra() {
 
 // ── Sobrante devuelto de un trabajo ───────────────────────────────
 export async function guardarEntradaSobrante() {
-  const materialId = document.getElementById('fs-material').value;
+  const materialId = _materialSobranteId;
   const ubicacionId = Number(document.getElementById('fs-ubicacion').value);
   const cantidad = Number(document.getElementById('fs-cantidad').value);
   const trabajoId = document.getElementById('fs-trabajo').value || null;

@@ -15,7 +15,10 @@ import { listarUbicaciones } from '../services/ubicacion.service.js';
 import { listarColaboradores } from '../services/colaborador.service.js';
 import { listarTrabajos } from '../services/trabajo.service.js';
 import { registrarSalida } from '../services/salida.service.js';
-import { esc } from '../utils/dom.utils.js';
+import {
+  esc, materialLabel, materialPickerHTML, pintarListaMaterialPicker,
+  cerrarMaterialPickerList, fijarValorMaterialPicker,
+} from '../utils/dom.utils.js';
 import { toast, screenLoad } from '../utils/modal.utils.js';
 
 let _items = []; // [{ materialId, ubicacionId, cantidad, observacion }]
@@ -62,13 +65,6 @@ export async function rSalidas() {
   mostrarMotivoLibre();
 }
 
-function _opcionesMaterial(seleccionado) {
-  return DB.materiales
-    .filter((m) => m.estado === 'ACTIVO')
-    .map((m) => `<option value="${m.id}" ${m.id === seleccionado ? 'selected' : ''}>${esc(m.id)} — ${esc(m.nombre)}</option>`)
-    .join('');
-}
-
 function _opcionesUbicacion(seleccionado) {
   return DB.ubicaciones
     .map((u) => `<option value="${u.id}" ${u.id === seleccionado ? 'selected' : ''}>${esc(u.nombre)}</option>`)
@@ -105,6 +101,18 @@ export function mostrarMotivoLibre() {
   document.getElementById('fsa-motivo-wrap').style.display = tieneTrabajo ? 'none' : 'flex';
 }
 
+// Filtrado del combobox de material (llamado desde app.js vía
+// filtrarMaterialPicker) — mismo patrón que entradas.view.js.
+export function filtrarPickerSalida(idx, texto) {
+  pintarListaMaterialPicker(`salida-${idx}`, DB.materiales, texto, (materialId) => {
+    const m = DB.materiales.find((x) => x.id === materialId);
+    if (!m) return;
+    actualizarItemSalida(idx, 'materialId', materialId);
+    fijarValorMaterialPicker(`salida-${idx}`, materialLabel(m));
+    cerrarMaterialPickerList(`salida-${idx}`);
+  });
+}
+
 // ── Ítems de la salida ─────────────────────────────────────────────
 export function agregarItemSalida() {
   if (!DB.materiales.some((m) => m.estado === 'ACTIVO')) {
@@ -128,7 +136,7 @@ function _pintarItemsSalida() {
   }
   tb.innerHTML = _items.map((it, idx) => `
     <tr>
-      <td><select onchange="actualizarItemSalida(${idx}, 'materialId', this.value)">${_opcionesMaterial(it.materialId)}</select></td>
+      <td>${materialPickerHTML(`salida-${idx}`, DB.materiales.find((m) => m.id === it.materialId))}</td>
       <td><select onchange="actualizarItemSalida(${idx}, 'ubicacionId', Number(this.value))">${_opcionesUbicacion(it.ubicacionId)}</select></td>
       <td><input type="number" step="0.01" value="${esc(it.cantidad)}" oninput="actualizarItemSalida(${idx}, 'cantidad', this.value)"></td>
       <td><input value="${esc(it.observacion)}" placeholder="opcional" oninput="actualizarItemSalida(${idx}, 'observacion', this.value)"></td>
